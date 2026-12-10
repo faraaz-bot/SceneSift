@@ -1,110 +1,82 @@
-"""SceneSift UI foundation. Video inspection works; highlight generation is future work."""
+"""Local demonstration of the single classical CV method; python app.py."""
 from __future__ import annotations
-
-import os
+import argparse
+import csv
+import inspect
+import tempfile
+from pathlib import Path
 import gradio as gr
-from scenesift.media import inspect_video, format_duration
+from scenesift.pipeline import summarize
 
-PRESETS = {
-    "General highlights": "Find the most meaningful and visually distinct moments.",
-    "Sports": "Identify important plays, reactions, and turning points.",
-    "Gaming": "Identify meaningful gameplay events, successes, and turning points.",
-    "Podcasts": "Find the most informative ideas and key statements.",
-    "Travel": "Find distinctive places, activities, and memorable moments.",
-}
+ROOT = Path(__file__).resolve().parent
+CSS = ".gradio-container { max-width: 1000px !important; margin: auto !important; }"
+STYLE = {"css": CSS, "theme": gr.themes.Soft()}
+STYLE_ON_BLOCKS = "css" in inspect.signature(gr.Blocks.__init__).parameters
+IDLE = "Upload a video to inspect the classical cues and render a highlight reel."
 
-CSS = """
-:root { color-scheme: dark; }
-.gradio-container { max-width: 1200px !important; margin: auto !important; }
-#hero { background: linear-gradient(115deg,#10182b 4%,#192b4b 58%,#102a31 100%);
-        border: 1px solid #2f486c; border-radius: 22px; padding: 28px; margin: 14px 0 24px; }
-#hero h1 {font-size: 2.5rem; font-weight: 800; margin-bottom: 8px; color: white;}
-#hero p {color:#c9dbed; font-size: 1.04rem; line-height:1.6;}
-#hero .eyebrow {color:#8fe5cc; text-transform:uppercase; letter-spacing:.16em; font-weight:700;}
-#hero .pill {background:#294e60; border:1px solid #467589; padding:6px 12px; border-radius:99px; color:#d5f9f1;}
-#app-panel {border:1px solid var(--border-color-primary); border-radius:14px; padding:16px;}
-"""
 
-def apply_preset(preset: str) -> str:
-    return PRESETS.get(preset, PRESETS["General highlights"])
-
-def prepare_session(video_path: str | None, prompt: str, seconds: int, preset: str):
-    """Inspect uploaded media; do not imply that highlight inference occurred."""
-    if not video_path:
-        return (
-            "### Upload a video first\nSelect an MP4, MOV, MKV, or WebM file and try again.",
-            [["Video", "Not selected"], ["Analysis", "Not started"]],
-            None,
-        )
+def analyse(path, seconds, progress=gr.Progress()):
+    if not path:
+        return "Upload a video first.", None, [], None
     try:
-        details = inspect_video(video_path)
-    except (RuntimeError, ValueError, FileNotFoundError) as exc:
-        return (
-            f"### Could not inspect video\n{str(exc)}",
-            [["Video", "Inspection failed"], ["Analysis", "Not started"]],
-            None,
-        )
-    request = prompt.strip() or PRESETS["General highlights"]
-    warnings = []
-    if seconds > details["duration_seconds"]:
-        warnings.append("Requested highlight is longer than the source video.")
-    if not details["has_audio"]:
-        warnings.append("No audio stream found. Audio/speech scoring would be unavailable.")
-    warning_text = "\n".join(f"- {w}" for w in warnings)
-    overview = (
-        "### Video ready for analysis\n"
-        "Media inspection is complete. **AI highlight detection and export are not yet implemented.**\n\n"
-        f"**Instruction:** {request}\n\n"
-        f"**Requested length:** {format_duration(seconds)}\n\n"
-        + (f"**Notes:**\n{warning_text}\n" if warning_text else "")
-    )
-    rows = [
-        ["Source", os.path.basename(video_path)],
-        ["Preset", preset],
-        ["Duration", format_duration(details["duration_seconds"])],
-        ["Resolution", f'{details["width"]} × {details["height"]}'],
-        ["FPS", f'{details["fps"]:.2f}'],
-        ["Audio stream", "Available" if details["has_audio"] else "Not found"],
-        ["Highlight generation", "Not implemented"],
-    ]
-    return overview, rows, video_path
+        out = Path(tempfile.mkdtemp(prefix="scenesift-classical-"))
+        summary = summarize(path, target_seconds=float(seconds), out_dir=out,
+                            progress=lambda f,m: progress(f,desc=m))
+        rows = [[i+1, f'{c["start"]:.2f}', f'{c["end"]:.2f}', f'{c["score"]:.3f}',
+                 c["rationale"], ", ".join(f"{k}: {v:.3f}" for k,v in c["evidence"].items())]
+                for i,c in enumerate(summary.clips)]
+        missing = ", ".join(summary.evidence_missing)
+        note = f" Missing cues: {missing}." if missing else ""
+        return summary.describe()+note, summary.output_path, rows, summary.json_path
+    except (ValueError, OSError, RuntimeError) as exc:
+        return f"Could not process the video: {exc}", None, [], None
 
-with gr.Blocks(title="SceneSift | Intelligent Video Highlights", css=CSS, theme=gr.themes.Soft()) as demo:
-    gr.HTML("""<section id="hero">
-       <div class="eyebrow">SCENESIFT / VIDEO INTELLIGENCE</div>
-       <h1>Find the moments that matter.</h1>
-       <p>Upload a video, describe the moments you care about, and configure a highlight reel.
-       This first version previews and inspects videos; AI extraction will be added in a later PR.</p>
-       <span class="pill">UI foundation · analysis not yet connected</span>
-    </section>""")
-    with gr.Row(equal_height=False):
-        with gr.Column(scale=6, elem_id="app-panel"):
-            gr.Markdown("### 01 / Source video")
-            video = gr.Video(label="Upload video", sources=["upload"], format=None, height=340)
-            gr.Markdown("### 02 / Highlight preferences")
-            with gr.Row():
-                preset = gr.Dropdown(list(PRESETS), value="General highlights", label="Suggested focus", interactive=True)
-                duration = gr.Slider(minimum=15, maximum=180, step=15, value=60, label="Target duration (seconds)")
-            prompt = gr.Textbox(label="What should SceneSift look for?", value=PRESETS["General highlights"], lines=3,
-                                placeholder="E.g. Find the most exciting plays and celebrations")
-            with gr.Row():
-                inspect_button = gr.Button("Inspect video", variant="primary")
-                clear_button = gr.Button("Reset", variant="secondary")
-        with gr.Column(scale=5, elem_id="app-panel"):
-            gr.Markdown("### 03 / Project workspace")
-            status = gr.Markdown("Upload a video and click **Inspect video** to see its metadata. No highlights are generated yet.")
-            details = gr.Dataframe(headers=["Property", "Value"], datatype=["str","str"], interactive=False,
-                                   value=[["Video","Not selected"],["Analysis","Not started"]], label="Video metadata")
-            preview = gr.Video(label="Source preview", interactive=False, height=250)
-            gr.Markdown("**Coming next:** scene timeline, scored candidates, editable clip selection, rendered preview, and MP4 export.")
-    preset.change(apply_preset, inputs=preset, outputs=prompt)
-    inspect_button.click(prepare_session, inputs=[video,prompt,duration,preset], outputs=[status,details,preview])
-    clear_button.click(
-        lambda: (None, PRESETS["General highlights"], 60, "General highlights",
-                 "Upload a video and click **Inspect video** to see its metadata. No highlights are generated yet.",
-                 [["Video","Not selected"],["Analysis","Not started"]], None),
-        outputs=[video,prompt,duration,preset,status,details,preview],
-    )
+
+def benchmark_results():
+    with open(ROOT/"experiments/published/classical_current.csv", newline="", encoding="utf-8") as handle:
+        return [[row["dataset"], int(row["videos"]), *(f"{float(row[key]):.3f}" for key in
+                ("f1", "kendall_tau", "spearman_rho"))] for row in csv.DictReader(handle)]
+
+
+with gr.Blocks(title="SceneSift | Classical computer vision", delete_cache=(3600, 86400),
+               **(STYLE if STYLE_ON_BLOCKS else {})) as demo:
+    gr.Markdown("# SceneSift: Classical computer vision for video highlights\n"
+                "One method using SIFT matching, RANSAC homographies, image subtraction, moving-area "
+                "thresholding, Canny edges and HSV colour descriptors. No model download or training is required.")
+    gr.Markdown("### How clips are scored\n"
+                "**Scene motion:** subtract aligned images. **Moving area:** threshold the smoothed difference. "
+                "**Camera motion:** measure the homography's corner displacement. **Edges:** measure Canny edge density. "
+                "**Colour:** compare HSV and coarse-layout descriptors with the video's appearance and recent history.\n\n"
+                "Cues are normalized within this video and equally weighted over available cues. "
+                "Scores measure relative visual evidence, not event understanding or accuracy.")
+    video = gr.Video(label="Source video", sources=["upload"], format=None)
+    seconds = gr.Slider(1, 180, value=60, step=1, label="Summary duration (seconds)")
+    with gr.Row():
+        button = gr.Button("Create highlights", variant="primary")
+        clear = gr.Button("Clear")
+    status = gr.Markdown(IDLE)
+    reel = gr.Video(label="Classical CV highlight reel", interactive=False)
+    clips = gr.Dataframe(headers=["Clip", "Start", "End", "Score", "Evidence", "Weighted contributions"], interactive=False)
+    report = gr.File(label="Timestamps, cues, settings and measured times (JSON)", interactive=False)
+    button.click(analyse, inputs=[video, seconds], outputs=[status, reel, clips, report])
+    clear.click(lambda: (None, 60, IDLE, None, [], None), outputs=[video, seconds, status, reel, clips, report])
+    gr.Markdown("### Benchmark results\n"
+                "Average agreement with human annotations on the full SumMe and TVSum datasets, "
+                "using a summary budget of 15% of each video.")
+    gr.Dataframe(headers=["Dataset", "Videos", "F1", "Kendall tau", "Spearman rho"],
+                 value=benchmark_results(), interactive=False)
+    if (ROOT/"research/SceneSift_report.pdf").is_file():
+        gr.File(value=str(ROOT/"research/SceneSift_report.pdf"), label="Research report", interactive=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--share", action="store_true")
+    args = parser.parse_args()
+    demo.launch(server_name=args.host, server_port=args.port, share=args.share,
+                **({} if STYLE_ON_BLOCKS else STYLE))
 
 if __name__ == "__main__":
-    demo.launch()
+    main()

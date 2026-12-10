@@ -1,0 +1,50 @@
+{
+  "budget": "15%",
+  "ffmpeg": "ffmpeg version 9.0 Copyright (c) 2000-2026 the FFmpeg developers",
+  "source_file_sha256": {
+    "configs/default.yaml": "f938eef317264f75797b6e1448d4b2fe4ea441859bf3086d3fcdfaabe93f1ef6",
+    "experiments/convert_summe.py": "134c76f52b3ef35a46252249877c8b435c5569a60b073188ba248e1fc05f1483",
+    "experiments/convert_tvsum.py": "36ccfe4ad6bf32e863175f373270bc0b0a75da0dd5c14c0a46ec743fce02c173",
+    "requirements.txt": "f6a9809ab1ecc158595849d6181432928a4a0d7d30828044f3664e59b6ae5b5b",
+    "scenesift/__init__.py": "b8b4320103960e2be23357a50cad9f8f599fbfe060b51d09b5f096818cc289f3",
+    "scenesift/__main__.py": "13a1a5b340cdcfc1902b62be90e508c7c71886000d5bf087e7854aadf09fb35e",
+    "scenesift/cli.py": "283b3a83752fab62390a6fdd56ceefb9f27da3a23c22c56fdc723d4098eda370",
+    "scenesift/config.py": "718f920f995b8d23402f8a4edeca249e4cb058cfe95e3e006ca94df50d5a4eef",
+    "scenesift/datatypes.py": "adf186fe7fdb1de8dc5302b6014b3ad7ee10af08fd848e35c7e22f3f8ce6d84d",
+    "scenesift/evaluation.py": "64591e64a13f263d588fd879efd3b58ad4d91c5c096bbf022923a0d55039a56c",
+    "scenesift/export.py": "a566e07e804c0d0ef7a45fce85bfbc2408dbd9d86618e7d87eee925148e6e8da",
+    "scenesift/features/__init__.py": "d18e8c04198b522d23de590b679946ac182d04358f5ef4ac2c26d4dc3f3ba390",
+    "scenesift/features/classical.py": "d8709bdef720baf100ccab2a671fee5593227e69ff1f5af3ae9bfc4c5cf86c3b",
+    "scenesift/ffmpeg.py": "28bfa60893895b1ea89e0a1e3954efaa5c3a243481ce4d999adbcdcdd4cae166",
+    "scenesift/frames.py": "3b0dbc9479656933281720f16d58394b81b968d41b1d1f3206aa3ff7e4e909ed",
+    "scenesift/media.py": "69bed557629701a7fd7c57283ce155b9dca3361f022ba96992466b8d077c585f",
+    "scenesift/pipeline.py": "61351f38e5b59d6de675cf54f21d48d51ffdf2d16348e3a6d89fb9d731880087",
+    "scenesift/scoring.py": "44297655f7acf9bc3156b75e96cb01da95ac1d1a98e15d7d96a21ea1493e7a56",
+    "scenesift/segmentation.py": "029fa3cb8b78d4241c290e725b6b977e9f18abc95b9432b48320e6d66a829d7d",
+    "scenesift/selection.py": "e062ec324d963495a68829df2feb90618092bd13b55bb522ea05aeba3aada1a2"
+  },
+  "datasets": {
+    "SumMe": {
+      "download_url": "https://www.modelscope.cn/datasets/OmniData/SumMe/resolve/master/raw/SumMe.zip",
+      "official_archive_url": "https://data.vision.ee.ethz.ch/cvl/SumMe/SumMe.zip",
+      "archive_bytes": 2396688224,
+      "archive_sha256": "42aac7668888ae30885abdb61bb4a10a2e82543695354a54de82e48868b8fb05",
+      "videos": 25,
+      "annotator_records": 390,
+      "source_seconds": 3998.09,
+      "completed_utc": "2026-12-10T23:17:14.605005+00:00",
+      "validation": "The mirror matched the official ZIP central directory byte-for-byte and sampled ranges at multiple offsets. Extraction verified each member CRC. Evaluation used the 25 WebM files."
+    },
+    "TVSum": {
+      "download_url": "https://people.csail.mit.edu/yalesong/tvsum/tvsum50_ver_1_1.tgz",
+      "official_archive_url": "https://people.csail.mit.edu/yalesong/tvsum/tvsum50_ver_1_1.tgz",
+      "archive_bytes": 671779858,
+      "archive_sha256": "407d340bcd06fdc6d17374ebe6760b4a96816bcace228559c8283d9fb2520dea",
+      "videos": 50,
+      "annotator_records": 1000,
+      "source_seconds": 12582.63,
+      "completed_utc": "2026-12-10T23:18:17.116792+00:00"
+    }
+  },
+  "timing_note": "The two benchmark processes overlapped. Wall times in the raw logs are descriptive, and were not used to compare performance across datasets or methods."
+}

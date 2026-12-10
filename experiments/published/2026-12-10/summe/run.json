@@ -1,0 +1,370 @@
+{
+  "created_utc": "2026-12-10T23:17:14.605005+00:00",
+  "config": {
+    "motion_fps": 4.0,
+    "visual_fps": 1.0,
+    "analysis_width": 160,
+    "window_seconds": [
+      4.0,
+      8.0
+    ],
+    "window_overlap": 0.5,
+    "min_segment_seconds": 2.0,
+    "max_segment_seconds": 12.0,
+    "snap_seconds": 0.75,
+    "blank_frame_std": 6.0,
+    "max_blank_fraction": 0.5,
+    "context_window_seconds": 60.0,
+    "max_overlap": 0.25,
+    "context_before": 1.0,
+    "context_after": 1.0,
+    "crf": 20,
+    "preset": "veryfast",
+    "cache_dir": "~/.cache/scenesift",
+    "use_cache": false
+  },
+  "python": "3.12.16",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "dependencies": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "opencv-python": "5.1.0.95",
+    "pyyaml": "6.0.4",
+    "imageio-ffmpeg": "0.8.2"
+  },
+  "revision": "15d035cdb923fed60774f93997c59c757831c71c",
+  "working_tree_dirty": true,
+  "sources": [
+    {
+      "source_id": "Air_Force_One",
+      "video_sha256": "01983a9bc30ce2a410242099a8ec7a264fd77f5edfd9a356a257b6237181e27d",
+      "annotation_sha256": "aa75d258952a5d5c02697c53fd1da357e1251bfd3c770f11132accfc8926fff8",
+      "info": {
+        "duration_seconds": 179.77,
+        "width": 1920,
+        "height": 1080,
+        "fps": 25.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Base_jumping",
+      "video_sha256": "e5b2726da4389c1f3ed45826f3e60dd052db1d7760be7e98bfb37a40798cab2c",
+      "annotation_sha256": "a8ae713466561c1b294b7e3ad18d8cbe15996d447ed34c5e3284c988b73c0fd4",
+      "info": {
+        "duration_seconds": 158.82999999999998,
+        "width": 854,
+        "height": 480,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Bearpark_climbing",
+      "video_sha256": "a118876d8d8ea3179e308fd5b25ee978147176df714cd20fad90533e19c7df2b",
+      "annotation_sha256": "eefe22f9506e933d390f280235a37756fd592490d440d7569479c32d82baee87",
+      "info": {
+        "duration_seconds": 133.64,
+        "width": 1280,
+        "height": 720,
+        "fps": 25.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Bike_Polo",
+      "video_sha256": "15bfd5b4c1be4f37ec7a3b742df9fae64a07856d3a0e8397ab3272bfc0e368cb",
+      "annotation_sha256": "75ed57e1e1a22944ee8c7002e5b0a34f69376300eae5fd211c5710bed1f0bae8",
+      "info": {
+        "duration_seconds": 103.02000000000001,
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Bus_in_Rock_Tunnel",
+      "video_sha256": "66a22524929782f63aaae52d496ff70528f5962195465623d6e11493ea4b6625",
+      "annotation_sha256": "84a96780a9a1c5e336c8524068cc36b792ce197de4bb1fb5daf431e0d6ac9fd3",
+      "info": {
+        "duration_seconds": 171.2,
+        "width": 640,
+        "height": 360,
+        "fps": 30.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Car_railcrossing",
+      "video_sha256": "2d9172dbcd5fe1268cfce6bf977dd38970d1da927cbf5e7b42820fbb6a4a44d4",
+      "annotation_sha256": "1065af4a8e7b11fcfb82dd1172ab95383a8f927cdb3636f6d8690fbbfad22146",
+      "info": {
+        "duration_seconds": 169.35,
+        "width": 1280,
+        "height": 720,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Cockpit_Landing",
+      "video_sha256": "a0237bad74f422ce8808fd49f22001113f2768e92633f764853d1bb22a7268d4",
+      "annotation_sha256": "488a6c9435e41b419c51ae3a8fc4071a01e943ac187964bb1ea92bd73ef1c22e",
+      "info": {
+        "duration_seconds": 302.3,
+        "width": 1280,
+        "height": 720,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Cooking",
+      "video_sha256": "552f16a2b22a3e2cdd0bca216d8095a1eac3792e6d75fa4da26594b0554a3df7",
+      "annotation_sha256": "290a1577c5f4bfe4c2c4dad80dccded63fbfcf2a5dcf51843c36d3fcdb984e65",
+      "info": {
+        "duration_seconds": 86.58,
+        "width": 320,
+        "height": 240,
+        "fps": 15.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Eiffel_Tower",
+      "video_sha256": "4080ecc7c29e41c411440dc5f3803ddb5b72a9f0b7edd0196007770a644664d6",
+      "annotation_sha256": "3973d9377e0f477e88fe8c4b3c1af5b389e2c5d04db35ab062066b6bfe3bfd3e",
+      "info": {
+        "duration_seconds": 199.82999999999998,
+        "width": 1920,
+        "height": 1080,
+        "fps": 25.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Excavators_river_crossing",
+      "video_sha256": "49c9c3326fcdaca520906348188899aa85b4d854adb7dc410993953eb3f7340e",
+      "annotation_sha256": "dc66b5258086d50eaea53dff27c92b456a7eeabca3ef452de6f9db47a0987d5f",
+      "info": {
+        "duration_seconds": 388.84,
+        "width": 640,
+        "height": 360,
+        "fps": 25.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Fire_Domino",
+      "video_sha256": "b26b6e5383c11cf0d52b0e716381ae4be8d2b3d3fc12e0b75a26097d3bcc3373",
+      "annotation_sha256": "f5d7508eee06451e80b59d4f8f9690d696dcc4271fa13d55590b56dcfc764146",
+      "info": {
+        "duration_seconds": 54.72,
+        "width": 480,
+        "height": 360,
+        "fps": 30.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Jumps",
+      "video_sha256": "4cc3de476019fb929a342605e4a1bf717502067a4a53af9e66933d0dff74a54d",
+      "annotation_sha256": "066c820d289551fd500950617d70014071c14a2d08c55557591ae84d2c2fe96b",
+      "info": {
+        "duration_seconds": 39.31,
+        "width": 480,
+        "height": 270,
+        "fps": 25.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Kids_playing_in_leaves",
+      "video_sha256": "152e20a6b369bbc382229f14bff757f15d320c9fa23d4591a0c68faff1161c33",
+      "annotation_sha256": "a00071cf19b0042d324fa609a720a01e0fb5f709ae8b53bd2dc041f0c4f65034",
+      "info": {
+        "duration_seconds": 106.35,
+        "width": 1280,
+        "height": 720,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Notre_Dame",
+      "video_sha256": "bfdda56364d8284ccf7b168e27f6e9a8f8f20b65a493da772bc9d57295df47cf",
+      "annotation_sha256": "1fdccfc3c3547043250fd13d958b21d4e5d66152d28cbb63a5d4b396494cd91a",
+      "info": {
+        "duration_seconds": 192.03,
+        "width": 1920,
+        "height": 1080,
+        "fps": 24.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Paintball",
+      "video_sha256": "60c9952ab4954bfdfb6081fc66cbe70f6fe83578b692f814533a5b353e7e7ed3",
+      "annotation_sha256": "3752f9b298851074e5093d20416a867322e7d52a0e7d91338f219b31093ae895",
+      "info": {
+        "duration_seconds": 255.67,
+        "width": 1280,
+        "height": 720,
+        "fps": 23.976023976023978,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Playing_on_water_slide",
+      "video_sha256": "54cd7bf1fccc1691049d0b3545fdb9efc6639abd26707ac22f423078081d2903",
+      "annotation_sha256": "b666f0070768c4ec6e84f24ea244f907726e26f97a93f7cde63bb0bf1deed69c",
+      "info": {
+        "duration_seconds": 102.28999999999999,
+        "width": 480,
+        "height": 360,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Saving_dolphines",
+      "video_sha256": "b109f7f969411b8fc9ab133570858b65a454234d99f2a5ddcd27587ba1324743",
+      "annotation_sha256": "f3b3772d3a8f09b59c2655a919a840ab79df85df951d877ded8bbc9eaef1920d",
+      "info": {
+        "duration_seconds": 222.99,
+        "width": 960,
+        "height": 720,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Scuba",
+      "video_sha256": "de4b59f31922fca370a11be77d72635cd13d826f576ce7d8a177d329e3bc43ea",
+      "annotation_sha256": "c3f04ca8a3b90a398226364eff8ed79730131c494b0d61612b6a157330b3772d",
+      "info": {
+        "duration_seconds": 74.03,
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "has_audio": false,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "St_Maarten_Landing",
+      "video_sha256": "bec870fdc9ff6287290982b2dd36638c8be31fc0a95b16b75e609010f3355898",
+      "annotation_sha256": "63184c62134381a0b660be637700906b03ea5098b34cdbd665bd7abbf2255311",
+      "info": {
+        "duration_seconds": 70.03999999999999,
+        "width": 854,
+        "height": 480,
+        "fps": 25.0,
+        "has_audio": false,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Statue_of_Liberty",
+      "video_sha256": "77b95fab3e29c83ae80f2739826bda174be21235afd821724c2a379a68563718",
+      "annotation_sha256": "01abad1f153015e0a519027b676d8a153d213f12822136df438005bdbe8671e9",
+      "info": {
+        "duration_seconds": 155.64,
+        "width": 640,
+        "height": 480,
+        "fps": 25.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Uncut_Evening_Flight",
+      "video_sha256": "664f809a83cae910f60912b3a4da87a55c5457ff1d8f6ef3ce25e65e13fdb4a5",
+      "annotation_sha256": "f2dd903852d0740f75ed2787284d4766aac1501c4b3eeaeb3923d15e062937b9",
+      "info": {
+        "duration_seconds": 322.74,
+        "width": 1280,
+        "height": 720,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "Valparaiso_Downhill",
+      "video_sha256": "5eebb20e0a5ba37f58a3b6804b2f635747db14218f6a6c1f6d672b3e5334e7f1",
+      "annotation_sha256": "1624ce780becfbf2314c95c28f5aa8a2e8a127de3eba97d0de21739372c33a4a",
+      "info": {
+        "duration_seconds": 172.78,
+        "width": 1280,
+        "height": 720,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "car_over_camera",
+      "video_sha256": "8d8bc3c020d7706e286656133dc476f14ba3d501abfd1d6ad831902776c43f06",
+      "annotation_sha256": "dc07652c9903f0c4732a7205e1dca9f159fd8a52c5d473d4c3b8dde7b20ddee7",
+      "info": {
+        "duration_seconds": 146.24,
+        "width": 640,
+        "height": 480,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "paluma_jump",
+      "video_sha256": "de70aba91ad44db1d4725379e6c7db04495690eb28b87e1540cc014355c8361e",
+      "annotation_sha256": "8e04eec1ebdad7f639356d3a19e95ea3304a2c3cdde40faecef4e7b2d6ecf428",
+      "info": {
+        "duration_seconds": 85.89,
+        "width": 640,
+        "height": 480,
+        "fps": 29.97002997002997,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    },
+    {
+      "source_id": "playing_ball",
+      "video_sha256": "a0e4aaa15426eb451429ef0d4b1a902435a97146f6bc324588a56f8ca4664d41",
+      "annotation_sha256": "d838c9f480db42ed7872ecf6aacfc589dd31c2b7e25e1a1ae31f2b7088020459",
+      "info": {
+        "duration_seconds": 104.00999999999999,
+        "width": 480,
+        "height": 360,
+        "fps": 30.0,
+        "has_audio": true,
+        "video_start_seconds": 0.0
+      }
+    }
+  ],
+  "manifest_sha256": "62044f0cd6dede13c0ed51ee95c052c93360bb91e1883183245af9129100cd6a",
+  "budgets": [
+    "15%"
+  ],
+  "split": "test",
+  "timing_scope": "Fresh metadata inspection, decoding, classical measurements, scoring and selection; excludes rendering, metrics and input hashing."
+}

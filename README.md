@@ -1,69 +1,37 @@
 # SceneSift
 
-**General-Purpose Multimodal Video Summarization and Highlight Extraction**
+Video highlight extraction using classical computer vision: SIFT feature matching, RANSAC homographies, image warping/subtraction, Gaussian smoothing and thresholding, camera displacement, Canny edges, and HSV colour/layout descriptors. There is one fixed-weight method, with no neural models, model downloads, supervised fitting, speech analysis, or text requests. Audio is preserved only for playback.
 
-> **Project status:** Research design and planning only. No models, experiments, or software features are claimed to be implemented yet.
+## Run
 
-SceneSift investigates whether a single, category-independent computer vision pipeline can find meaningful moments in different kinds of video and assemble concise highlight reels. Rather than hardcoding basketball events, the proposed approach combines visual semantics, motion, audio, and spoken language. An optional natural-language request allows users to express what matters to them—for example, “Find exciting moments” or “Summarize the discussion about AI.”
+Requires Python 3.10 or newer. FFmpeg comes from PATH or the binary bundled by imageio-ffmpeg.
 
-## Research question
-
-**Can a multimodal, category-independent highlight ranking method select more relevant, diverse, and context-preserving clips across different video types than activity-based and visual-semantic baselines?**
-
-Basketball is the **primary demonstration**. Gaming, podcasts/interviews, and travel/vlogs are additional test domains. Strong performance on arbitrary video is an aspiration, not an established claim.
-
-## Intended features
-
-- Upload a video and optionally specify a natural-language highlight request.
-- Choose a target highlight duration.
-- Locate candidate segments and score their relevance/importance using the available evidence.
-- Select informative moments with limited repetition and sufficient narrative context.
-- Output a highlight MP4, source timestamps, and a brief summary or rationale.
-- Gracefully handle videos without speech or audio.
-
-## Conceptual pipeline
-
-```mermaid
-flowchart TD
-    A[Input video] --> B[Candidate segment detection]
-    B --> V[Visual semantics]
-    B --> M[Motion]
-    B --> U[Audio]
-    B --> T[Speech / transcript]
-    P[Optional text prompt] --> F[Multimodal scoring]
-    V --> F
-    M --> F
-    U --> F
-    T --> F
-    F --> S[Rank, deduplicate, preserve context]
-    S --> O[Highlight MP4 and timestamps]
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+python -m scenesift summarize video.mp4 --duration 60 --out output
+python -m unittest discover -s tests -v
 ```
 
-See the detailed [system architecture](docs/ARCHITECTURE.md).
+The app defaults to localhost. `--host 0.0.0.0` enables network access and `--share` creates a public Gradio link; choose these explicitly when appropriate.
 
-## Study design
+## Report and results
 
-| Approach | Evidence used | Purpose |
-| --- | --- | --- |
-| A — Activity baseline | Motion and audio intensity | Detect visually/acoustically active moments |
-| B — Semantic baseline | Visual-semantic signals | Test semantic selection without other modalities |
-| C — Proposed multimodal approach | Visual, motion, audio, transcript, novelty, optional prompt | Test whether combining evidence helps |
+The [research report](research/SceneSift_report.pdf) explains how SceneSift measures motion, structure, and appearance. It compares those techniques and the full SumMe and TVSum runs with published work on dppLSTM, DR-DSN, and CSTA. See the [report build instructions](research/README.md) for local PDF builds and Overleaf.
 
-All methods will be evaluated on the same held-out videos at matched summary-duration budgets. Planned metrics include time-overlap precision/recall/F1, event coverage, redundancy, human relevance judgments, and processing time. Results will be reported **separately by video category**, including failure cases.
+The [benchmark results](experiments/RESULTS.md) explain what Kendall, Spearman, and temporal F1 measure, and how to interpret the comparisons with dppLSTM, DR-DSN, and CSTA. They also link to per-video scores and input checksums for all 75 videos at a 15% summary budget.
 
-## Initial evaluation domains
+## Evaluation
 
-| Domain | What it tests | Illustrative highlights |
-| --- | --- | --- |
-| Basketball | Fast action and audio reactions | Important plays, celebrations |
-| Gaming | Synthetic visuals and rapid transitions | Notable encounters, achievements |
-| Podcast/interview | Speech-dominant meaning, little motion | Key claims and explanations |
-| Travel/vlog | Scene diversity and narrative continuity | Distinctive scenery and experiences |
+```bash
+python experiments/convert_summe.py path/to/SumMe --out experiments/summe
+python -m scenesift evaluate experiments/summe/manifest.csv --budgets 15% --config configs/default.yaml --out experiments/results/summe
+python experiments/convert_tvsum.py path/to/ydata-tvsum50-v1_1 --out experiments/tvsum
+python -m scenesift evaluate experiments/tvsum/manifest.csv --budgets 15% --config configs/default.yaml --out experiments/results/tvsum
+```
 
-The initial target is **3–5 legally usable videos per category**, annotated by human reviewers. Explore **SumMe** and **TVSum** for supplementary benchmarking, subject to their annotation protocols, license terms, and relevance.
+Each run writes per-video `results.csv`, separate summaries for each budget, and `run.json` with settings, software versions, input hashes and source revision. Timing measures fresh classical analysis plus scoring/selection; rendering and evaluation metrics are excluded. Inter-annotator agreement is a reference, not a ceiling. No accuracy claim follows from synthetic software tests.
 
-## Project documentation
-
-- [Experiment design](docs/EXPERIMENT.md) — Research question, hypotheses, data, evaluation, risks; intentionally **no implementation details**.
-- [Implementation plan](docs/IMPLEMENTATION.md) — Candidate technology stack, algorithms, data flow, scoring, and milestones.
-- [Architecture diagrams](docs/ARCHITECTURE.md) — Mermaid processing and comparison diagrams.
+See [methods](docs/METHODS.md), [datasets](docs/DATASETS.md), and [evaluation instructions](experiments/README.md).

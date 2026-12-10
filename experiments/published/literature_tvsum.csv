@@ -1,0 +1,4 @@
+method,kendall_tau,spearman_rho,source,location,comparison_scope
+dppLSTM,0.042,0.055,https://openaccess.thecvf.com/content_CVPR_2019/papers/Otani_Rethinking_the_Evaluation_of_Video_Summaries_CVPR_2019_paper.pdf,Table 2,attributed aggregate; not rerun
+DR-DSN,0.020,0.026,https://openaccess.thecvf.com/content_CVPR_2019/papers/Otani_Rethinking_the_Evaluation_of_Video_Summaries_CVPR_2019_paper.pdf,Table 2,attributed aggregate; not rerun
+CSTA,0.194,0.255,https://arxiv.org/html/2405.11905v1,Table 1,attributed aggregate; not rerun

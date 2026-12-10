@@ -16,3 +16,11 @@ research/*.blg
 research/*.log
 research/*.out
 research/*.pdf
+!research/SceneSift_report.pdf
+output/
+experiments/videos/
+experiments/results/
+experiments/summe/
+experiments/tvsum/
+*.zip
+.cline_storage/

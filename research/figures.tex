@@ -1,0 +1,15 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[node distance=5mm and 5mm, every node/.style={font=\footnotesize},
+ box/.style={draw,rounded corners,align=center,minimum height=10mm,text width=26mm},
+ >={Latex}]
+\node[box] (input) {Video frames\\presentation times};
+\node[box,right=of input] (align) {SIFT matches\\RANSAC homography};
+\node[box,right=of align] (cues) {Scene / moving area\\camera / edges / colour};
+\node[box,right=of cues] (score) {Robust normalization\\equal-weight score};
+\node[box,right=of score] (select) {Budgeted selection\\chronological reel};
+\draw[->] (input)--(align);\draw[->] (align)--(cues);\draw[->] (cues)--(score);\draw[->] (score)--(select);
+\end{tikzpicture}
+\caption{The single classical-CV pipeline. Colour and edge cues are measured directly from the sampled frames; geometric alignment supplies the motion cues. Audio is retained only for output playback.}
+\label{fig:pipeline}
+\end{figure*}

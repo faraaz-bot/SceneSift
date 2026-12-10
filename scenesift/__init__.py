@@ -1,1 +1,1 @@
-"""Utilities for the SceneSift research prototype."""
+"""Video highlight extraction using classical computer vision."""

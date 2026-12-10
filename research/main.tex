@@ -1,44 +1,192 @@
 \documentclass[conference]{IEEEtran}
-\usepackage{amsmath,graphicx,booktabs,url}
-\title{SceneSift: Toward General-Purpose Multimodal Video Summarization and Highlight Extraction}
-\author{\IEEEauthorblockN{SceneSift Project Team}
-\IEEEauthorblockA{CPS 843 / CP 8307: Computer Vision}}
+\usepackage{amsmath,amssymb,graphicx,booktabs,url,array,tikz,iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes-regular.otf}[
+    BoldFont=texgyretermes-bold.otf,
+    ItalicFont=texgyretermes-italic.otf,
+    BoldItalicFont=texgyretermes-bolditalic.otf]
+  \setmonofont{texgyrecursor-regular.otf}
+\fi
+\usetikzlibrary{arrows.meta,positioning}
+\title{Interpretable Video Highlight Extraction: Evaluating Classical Motion and Appearance Cues Against Human Judgments}
+\author{\IEEEauthorblockN{Mohammed Faraaz Mustafa, Nadif Rahman, and Iliyan Ali}
+\IEEEauthorblockA{CPS 843 / CP 8307: Computer Vision\\Department of Computer Science}}
 \begin{document}
 \maketitle
 \begin{abstract}
-This paper studies whether multimodal evidence can improve content-aware highlight selection across heterogeneous videos. The proposed evaluation compares activity-based, visual-semantic, and multimodal ranking methods using duration-matched highlight budgets. We consider visual semantics, motion, audio, transcript content, and optional user prompts. This manuscript is a work in progress; no evaluation results have been collected yet.
+SceneSift extracts video highlights using five classical computer-vision cues: scene motion after image alignment, moving area, camera motion, edge density, and colour distinctiveness. SIFT matching and RANSAC estimate a homography, and image warping and subtraction measure changes after alignment. Gaussian smoothing, thresholding, Canny edges, and HSV histograms supply the remaining measurements. The scoring rule uses fixed equal weights. We evaluated all 25 SumMe and 50 TVSum videos at a 15\% summary budget. Mean temporal F1 was 0.185 on both datasets. Mean Kendall correlation was 0.076 on SumMe and 0.093 on TVSum. The TVSum correlations are placed alongside published results with different evaluation protocols. The repository includes per-video results and run provenance. Code: \url{https://github.com/faraaz-bot/SceneSift}.
 \end{abstract}
 \begin{IEEEkeywords}
-video summarization, highlight extraction, multimodal learning, computer vision
+video summarization, classical computer vision, SIFT, RANSAC, homography, image subtraction, Canny, colour histograms
 \end{IEEEkeywords}
+
 \section{Introduction}
-Highlight selection is subjective and domain dependent. SceneSift targets video-domain generalization without per-category event detection rules. The research question is whether multimodal evidence improves the relevance, diversity, and coverage of selected video moments.
-\section{Related Work}
-TVSum provides human importance labels for short web videos \cite{song2015tvsum}. SumMe provides human-authored video summaries \cite{gygli2014summe}. Mr. HiSum scales highlight labels using audience replay signals \cite{sul2023mrhisum}. VideoXum supports video-and-text summarization \cite{lin2023videoxum}. CLIP connects visual and natural-language representations \cite{radford2021clip}, while Whisper supports speech transcription \cite{radford2023whisper}.
-\section{Proposed Method}
-\subsection{Candidate Segments}
-The pipeline will detect scene boundaries and create overlapping candidate windows to preserve events that span cuts.
-\subsection{Multimodal Ranking}
-For candidate segment $i$, a conceptual baseline score is
+A highlight extractor must reduce a long recording to a short sequence while retaining useful moments. Human judgements of importance depend on the activity and its context. A classical system cannot directly understand the meaning of a conversation or decide whether a play changes the outcome of a game. It can, however, identify measurable changes: objects moving relative to the background, a camera following an action, detailed frames, and appearances that differ from the rest of a recording.
+
+The question addressed here is deliberately practical: \emph{how far can an interpretable pipeline built from the computer-vision techniques used in this project go, and how do its recorded results relate to published video-summarization research?} Only one SceneSift method is implemented and evaluated in the revised project. Other researchers' systems appear as literature reference points; they are not reimplemented or presented as experiments performed here.
+
+The contribution is the composition of established techniques into a complete, inspectable pipeline. Feature matching estimates the camera transformation; warping and subtraction isolate residual scene changes; thresholding measures how much of a frame moves; edge and colour descriptors supply appearance cues. Robust within-video normalization makes the heterogeneous measurements comparable, and deterministic selection enforces a duration budget. The output includes source timestamps and the contributions of each cue, allowing a reader to trace a selection back to measured evidence.
+
+\subsection{Related research and comparison scope}
+SumMe supplies human-selected summaries of 25 user videos \cite{gygli2014summe}; TVSum supplies importance scores from 20 annotators for each of 50 videos \cite{song2015tvsum}. These different label types require different conversions. Otani et al.\ \cite{otani2019rethinking} show that segmentation and the evaluation protocol strongly affect F1, motivating the use of rank correlation in addition to overlap. Their results also caution against treating a content-blind reference or inter-annotator agreement as a mathematical performance bound.
+
+The published comparisons cover supervised sequence prediction (dppLSTM), reinforcement learning (DR-DSN), and convolutional attention (CSTA). All three use visual frame descriptors, but their scoring models learn which combinations matter. SceneSift directly measures image geometry and appearance and combines those measurements with fixed equal weights.
+
+\section{Technical Approach}
+\input{figures}
+\subsection{Decoding and candidate intervals}
+Frames are sampled at approximately four per second, using their decoded presentation timestamps rather than dividing frame indices by average frame rate. This matters for phone recordings and edited videos with variable frame rates. Timestamps are made relative to the first video frame. If a decoder cannot supply increasing timestamps, processing stops with a clear conversion instruction instead of silently using an inaccurate clock. Grayscale analysis frames are resized to 160 pixels in width, preserving aspect ratio; colour descriptors are measured once per second.
+
+A frame-to-frame histogram difference detects possible shot changes. Values substantially above the recording's median change are treated as cuts, with a minimum distance threshold. Shots lasting 2--12 seconds become candidate intervals. Overlapping windows of 4 and 8 seconds, with 50\% overlap, also cover events occurring inside long shots. Window boundaries may snap to cuts within 0.75 seconds. Near-identical candidates are removed. Candidates in which more than half the sampled frames have grayscale standard deviation below 6 are discarded; a uniformly featureless recording retains its candidates rather than failing entirely.
+
+A cut compares unrelated images, so the motion measurement spanning each detected boundary is masked before candidate-level averaging. This reduces the temptation to score an editing transition as object movement. The detector is heuristic: gradual dissolves or unusual lighting can still produce false positives or missed cuts.
+
+\subsection{SIFT keypoints and local descriptors}
+SIFT \cite{lowe2004sift} supplies repeatable local correspondences between consecutive grayscale frames. Its scale-space construction uses Gaussian smoothing at different scales and differences of these blurred images to find local extrema. Localizing and filtering these extrema suppresses unstable candidates; dominant gradient orientation makes the descriptor less sensitive to in-plane rotation. A local descriptor aggregates gradient orientations over a spatial grid: the usual $4\times4$ cells with eight orientation bins give 128 components.
+
+SceneSift uses OpenCV's SIFT implementation \cite{opencv}, rather than reimplementing its detector. Detecting keypoints at several scales helps match features as the camera moves closer to or farther from a scene. Orientation and normalized gradient descriptors tolerate some illumination and rotation changes. They do not guarantee correspondence across occlusions, severe blur, repeated patterns, or large viewpoint changes. At the deliberately small analysis resolution, some frames have too few keypoints; that case is handled explicitly rather than assuming every pair can be aligned.
+
+\subsection{Descriptor matching and the ratio test}
+For each descriptor in the earlier frame, a brute-force matcher finds the two closest descriptors in the later frame using Euclidean distance. Let $d_1$ and $d_2$ be their distances. We retain the match only if
 \begin{equation}
-s_i = w_v v_i + w_m m_i + w_a a_i + w_t t_i + w_n n_i,
+ d_1 < 0.75d_2.
 \end{equation}
-where $v_i$ denotes visual relevance, $m_i$ motion activity, $a_i$ audio evidence, $t_i$ transcript relevance, and $n_i$ novelty. We will compare fixed and data-driven weighting and renormalize for missing modalities.
-\subsection{Summary Selection}
-Selected clips must meet a target length budget, avoid repetitions, preserve context, and follow the source chronology.
-\section{Experimental Design}
-\subsection{Datasets}
-TVSum (50 videos, roughly 2--10 minutes) is the first proposed benchmark. We will investigate Mr. HiSum, VideoXum and LfVS-T for larger and/or longer-form trials. Raw video availability and annotation comparability must be checked before final selection.
-\subsection{Baselines}
-We plan three methods: (A) motion and audio activity, (B) visual-semantic selection, and (C) the proposed multimodal approach. Results will be compared at matched duration budgets.
-\subsection{Metrics}
-Planned metrics are temporal precision/recall/F1, key-event coverage, redundancy, prompt relevance, human coherence ratings, and processing time. Report each video category separately, with uncertainty and error analysis.
-\section{Results}
-\textbf{Pending experiments.} No quantitative or qualitative model results have been measured. Tables, plots, and ablations will be inserted when tests are completed.
-\section{Discussion}
-\textbf{Pending findings.} We will analyze domain shift, missing audio or speech, annotator disagreement, and cases where high activity does not imply importance.
+This ratio test rejects an ambiguous match when its best candidate is scarcely better than its runner-up. It is especially useful for repeated edges and textures, where proximity in descriptor space alone is insufficient. The ratio is a fixed heuristic, not an estimated probability of correctness. Remaining mismatches are rejected geometrically in the next stage.
+
+\subsection{RANSAC and homography estimation}
+A planar projective transformation maps corresponding homogeneous image coordinates:
+\begin{equation}
+ \lambda\begin{bmatrix}x'\\y'\\1\end{bmatrix}
+ =H\begin{bmatrix}x\\y\\1\end{bmatrix},\qquad H\in\mathbb{R}^{3\times3}.
+\end{equation}
+Since $H$ is defined up to scale, it has eight independent parameters. Four non-collinear point correspondences are the minimum needed to estimate it. RANSAC \cite{fischler1981ransac} repeatedly fits candidate transformations to minimal subsets and tests which matches agree geometrically. A match is an inlier when its reprojection error is below three analysis-image pixels. The implementation accepts a transformation only with at least eight inliers, and only if its warp covers at least half the destination image.
+
+A useful intuition is that a coherent background supplies many correspondences following the camera motion, while independently moving objects often violate that transformation. This is an assumption, not a guarantee: a large moving foreground object can dominate the match set and become the fitted motion. A homography is appropriate for a roughly planar scene or camera rotation, but cannot fully explain parallax from translation through a three-dimensional scene. Thus ``camera motion'' and ``scene motion'' below are geometric proxies, not ground-truth physical decompositions.
+
+\subsection{Warping and residual scene motion}
+If a reliable $H$ exists, the earlier image is warped into the current image's coordinates. Only pixels covered by the warp are compared; newly exposed border regions must not inflate the score. With current grayscale image $I_t$ and warped image $W_H(I_{t-1})$, residual motion is
+\begin{equation}
+ r_t=\frac{1}{|\Omega_H|}\sum_{p\in\Omega_H}
+       |I_t(p)-W_H(I_{t-1})(p)|.
+\end{equation}
+This image-subtraction cue discounts the coherent background displacement captured by $H$. It responds to moving objects, deformation, occlusion, changing illumination, and imperfect alignment. When homography fitting fails, the system falls back to unaligned subtraction and treats camera motion as unavailable. That fallback retains evidence but explicitly loses camera compensation.
+
+\subsection{Gaussian smoothing and moving-area thresholding}
+Mean residual magnitude can be dominated by a small number of strongly changing pixels. A complementary cue measures the \emph{area} that changes. Both frames are smoothed with a $5\times5$ Gaussian before alignment and subtraction to suppress high-frequency noise. Let $D_t$ be the absolute difference of these smoothed images. The moving-area fraction is
+\begin{equation}
+ m_t=\frac{1}{|\Omega_H|}\sum_{p\in\Omega_H}\mathbf{1}[D_t(p)>20].
+\end{equation}
+The threshold is in 8-bit grayscale levels. This distinguishes widespread motion from a very intense local change, but it remains sensitive to exposure changes and the scale of the resized images. It uses the same unaligned fallback when $H$ is unavailable.
+
+\subsection{Camera displacement from transformed corners}
+For a valid homography, the four image corners are transformed and their mean displacement is measured:
+\begin{equation}
+ c_t=\frac14\sum_{j=1}^{4}\|\pi(Hq_j)-q_j\|_2,
+\end{equation}
+where $\pi$ converts homogeneous coordinates to image coordinates. A pan, tilt, rotation, or zoom can produce a high value. Camera movement may indicate tracking an action or exploring a new view, so it is retained as its own cue instead of being discarded as nuisance motion. Shake and unrelated camera movements can also score high. If no reliable homography exists, this value is missing rather than set to zero: unknown motion and measured stillness are different cases.
+
+\subsection{Canny edge density}
+Canny edge detection \cite{canny1986} supplies an appearance cue complementary to temporal change. Spatial image derivatives estimate gradient strength and direction. Non-maximum suppression thins broad responses along the gradient direction, and hysteresis links weak responses to stronger edges. SceneSift calls OpenCV's Canny detector with low and high thresholds of 50 and 150 and measures the fraction of edge pixels in the frame.
+
+Edge density indicates visual structure rather than semantic importance. A detailed scene can score higher than a blurred or flat frame even without motion, but subtitles, foliage, noise, and textured backgrounds can also increase the measurement. Gaussian smoothing is explicitly used in the moving-area branch; the edge branch applies Canny to the resized grayscale frame. Keeping these implementation details separate avoids attributing preprocessing to a branch that does not perform it.
+
+\subsection{HSV histograms and coarse spatial layout}
+Colour is measured using an $8\times4\times4$ histogram in hue, saturation, and value, giving 128 bins. Dividing counts by their sum removes dependence on image size; taking square roots reduces domination by very frequent colours. A $6\times6$ grayscale thumbnail contributes coarse spatial layout, so frames with similar colour totals but different arrangements need not have identical descriptors. The concatenated descriptor is normalized to unit length.
+
+Candidate descriptors average the descriptors inside an interval and are normalized again. Colour distinctiveness is one minus cosine similarity with the whole-video mean. Local colour novelty compares the candidate with the preceding 60 seconds when that history exists. Each component is normalized across candidates before averaging the available components. This cue can retain a new location or viewpoint, but can also favour a title card or transition. It is an appearance heuristic and does not recognize objects or events.
+
+\subsection{Normalization and equal-weight fusion}
+Candidate intervals receive the mean of each valid dense cue. Raw values have different units, so each is converted by a robust within-video transformation:
+\begin{align}
+ z_i&=(x_i-\operatorname{median}(x))/s,\\
+ u_i&=(1+e^{-z_i})^{-1},
+\end{align}
+with $s=1.4826\operatorname{median}|x-\operatorname{median}(x)|$. Standard deviation is used when this scale is effectively zero; a constant cue becomes 0.5. This centers the \emph{median}, not necessarily the mean. The five cues are fused with equal weights over the cues available for the recording. A missing value for one candidate receives the neutral 0.5. No regression, weight search, or labelled-data fitting is performed.
+
+The scores express relative evidence within one recording. They are not probabilities that a clip is important, and a high score in an uneventful video need not indicate a meaningful event. Equal weights make the design transparent but do not establish that the cues have equal predictive value.
+
+\subsection{Budgeted selection and export}
+Candidates are considered in descending fused-score order. One second of context is added before and after each candidate, clamped to the video bounds. Candidates substantially overlapping a selected interval are skipped. The duration cost is computed on the union of padded spans, so shared context is counted once. The last candidate may be trimmed to the remaining budget, and selected intervals are merged and returned chronologically.
+
+FFmpeg renders these source-relative intervals to H.264 video. Audio is retained for playback but never analyzed or scored. Its source offset is preserved when assembling clips; initial silence is inserted when the audio starts after the video. The JSON output records intervals, normalized feature contributions, missing cues, and measured processing times. The implementation validates finite positive durations and sampling rates before loops begin, avoiding invalid configurations that could otherwise fail to terminate.
+
+\section{Experiments and Analysis}
+\subsection{Benchmark results and provenance}
+Table~\ref{tab:ours} reports a fresh evaluation using the fixed classical configuration on all 25 SumMe and 50 TVSum videos, with a 15\% summary budget. The input archives supplied 390 SumMe and 1,000 TVSum annotator records. The repository preserves per-video scores, input and source checksums, and software versions for these runs. The earlier 23 November 2026 aggregates are archived separately, since their original per-video scores and manifests are unavailable.
+
+\begin{table}[t]
+\centering
+\caption{SceneSift benchmark results from 10 December 2026 at a 15\% summary budget.}
+\label{tab:ours}
+\begin{tabular}{lrrr}\toprule
+Dataset & Mean F1 & Kendall $\tau$ & Spearman $\rho$\\\midrule
+SumMe (25 videos) & 0.185 & 0.076 & 0.095\\
+TVSum (50 videos) & 0.185 & 0.093 & 0.121\\\bottomrule
+\end{tabular}
+\end{table}
+
+SumMe informed the choice of classical cues, and TVSum was inspected before the classical design was revised. The new runs reproduce the current method on both datasets. An independently chosen holdout would provide a stronger test of generalization.
+
+\subsection{Metrics and annotation conversions}
+For selected intervals $S$ and an annotator's intervals $G$, let $|\cdot|$ denote duration after merging overlaps. Temporal precision and recall are $P=|S\cap G|/|S|$ and $R=|S\cap G|/|G|$; F1 is $2PR/(P+R)$, or zero when the denominator vanishes. Scores are computed per annotator and then averaged per video and across videos. These are agreement measures, not classification accuracy.
+
+SumMe's selected frames become contiguous time intervals. Its frame rate is recovered from the annotated frame count and duration, avoiding the rounded stored rate. TVSum's ratings are retained on their two-second grid for correlation. For an F1 reference, the highest-rated shots fill at most 15\% of the video; ties use neighbouring ratings and then source order. That conversion is a chosen protocol, not an original human selection, so TVSum F1 is sensitive to the tie rule.
+
+The continuous candidate scores become a time curve by averaging scores of candidates covering each bin centre. A partial final bin uses the midpoint of the remaining footage. Kendall's $\tau_b$ and Spearman's $\rho$ compare that curve with each annotator's curve. Kendall's tie correction accounts for repeated integer ratings and binary selections. SumMe uses the fraction of each bin selected by an annotator, with the partial final bin measured over its actual duration. TVSum uses the supplied ratings. Inter-annotator agreement provides a separate descriptive reference.
+
+Both correlations ask whether the system and the annotators put the same moments higher in the ranking. For example, if a rater puts a bike trick above the rider's setup, does SceneSift order those moments the same way? Kendall's $\tau_b$ compares pairs of moments and accounts for ties. Spearman's $\rho$ compares the overall rank positions and reflects how far apart they are. Both range from $-1$ (reversed order) through $0$ (no rank association) to $+1$ (perfect agreement). A Spearman correlation of 0.120 measures rank agreement. Temporal F1 measures the overlap in seconds between the selected clips and the reference intervals.
+
+\subsection{Comparison under published rank protocols}
+\paragraph{dppLSTM (Zhang et al.\ \cite{zhang2016dpplstm})} For most experiments a pretrained GoogLeNet convolutional network turns each sampled frame into a 1,024-dimensional descriptor. A bidirectional long short-term memory network (LSTM) uses earlier and later frame descriptors to estimate frame importance. A determinantal point process (DPP) models the quality and diversity of a set of frames together. Similar descriptors lower the set's determinant, discouraging redundant selections while preserving important frames. The model learns from annotated summaries.
+
+\paragraph{DR-DSN (Zhou et al.\ \cite{zhou2018drdsn})} A pretrained GoogLeNet encodes frames. A bidirectional LSTM outputs a selection probability for each frame. The network trains by sampling selections and rewarding two properties: selected frames should be dissimilar to one another, and each frame in the source should be close to some selected frame in feature space. This trains the summarizer without human importance labels. At inference the authors average the probabilities within shots and select a duration-limited subset.
+
+\paragraph{CSTA (Son et al.\ \cite{son2024csta})} A pretrained GoogLeNet encodes individual frames. The model stacks the descriptors into a grid indexed by time and feature channel. A second convolutional network produces attention weights along both axes, so feature channels and time positions can contribute differently to the frame scores. The authors train those scores against human importance ratings with mean squared error. They average scores within segments from kernel temporal segmentation, which locates changes in visual content, and use a knapsack solver to select shots within a 15\% time budget.
+
+These methods use learned descriptors to summarize the visual content of a frame. SceneSift uses SIFT descriptors for a narrower purpose: matching the same points across adjacent frames so that it can estimate camera motion and measure the change left after alignment. CSTA and DR-DSN pool frame scores over disjoint segments before scoring the choice of a set of shots. SceneSift scores overlapping windows and detected shots directly, then adds context and selects clips greedily. These design choices affect both the score curve and which intervals reach the final reel.
+
+\begin{table}[t]
+\centering
+\caption{SceneSift rank correlations under each published evaluation rule.}
+\label{tab:literature}
+\small
+\begin{tabular}{lrr}\toprule
+Method & Kendall $\tau$ & Spearman $\rho$\\\midrule
+\multicolumn{3}{l}{TVSum, all annotated frames (Otani et al.\ \cite{otani2019rethinking})}\\
+SceneSift & 0.092 & 0.120\\
+dppLSTM (published) & 0.042 & 0.055\\
+DR-DSN (published) & 0.020 & 0.026\\\midrule
+\multicolumn{3}{l}{TVSum, every 15th frame (Son et al.\ \cite{son2024csta})}\\
+SceneSift & 0.093 & 0.120\\
+CSTA (published) & 0.194 & 0.255\\\midrule
+\multicolumn{3}{l}{SumMe, binary summaries (Son et al.\ \cite{son2024csta})}\\
+SceneSift & 0.074 & 0.083\\
+CSTA (published) & 0.246 & 0.274\\\bottomrule
+\end{tabular}
+\end{table}
+
+For TVSum we projected SceneSift's candidate scores onto annotated frames using the source frame rate. Otani et al. correlate those scores with each rater across all annotated frames. CSTA takes every 15th frame before computing the correlations. We verified that the released CSTA TSV matches the official annotations and reproduced Otani et al.'s human-agreement reference to three decimals. For SumMe we converted SceneSift's 15\% reels into binary frame selections and correlated them with the mean of the preprocessed human masks used by CSTA. Table~\ref{tab:literature} uses these evaluation rules, while Table~\ref{tab:ours} uses the local benchmark's time grids. CSTA used five-fold training and chose checkpoints by test performance. SceneSift's cues were previously developed on these benchmarks, and the published models were not rerun.
+
+\paragraph{What the scores show} Under Otani et al.'s full-frame TVSum evaluation, SceneSift's 0.092 Kendall and 0.120 Spearman correlations exceed both published recurrent baselines. The absolute correlations still indicate weak agreement with human ratings. Sampling every 15th frame under CSTA's TVSum rule barely changes SceneSift's result. Under that rule CSTA scores 0.194 and 0.255, indicating closer agreement with the human rankings.
+
+On SumMe, the evaluator scores the finished reel. A frame kept by SceneSift should be one that many annotators also kept. CSTA's published correlations of 0.246 and 0.274 are higher than SceneSift's 0.074 and 0.083 under that rule. The TVSum and SumMe rows test different outputs on different videos. A gap between SceneSift's own scores across those rows mixes the effects of the dataset and of scoring a ranking versus a finished reel.
+
+The results show that classical motion and appearance cues capture some of what human raters consider important. Attributing CSTA's lead to a particular design choice would require a controlled experiment. A paired significance test would require the other methods' per-video scores under the corresponding evaluation rule.
+
+\subsection{Reproducibility}
+The evaluator writes one row per video and duration budget. The published run records include the configuration, Python and dependency versions, source revision and working-tree status, and hashes of the input videos, annotations, and manifest. We also recorded each archive's checksum and hashes of the source files because the runs used the working tree. Evaluation uses fresh analysis with caching disabled. Wall times in the raw output reflect concurrent benchmark processes and are excluded from the paper's comparison.
+
+Regression checks cover synthetic motion and camera translation, missing cues, malformed metadata, variable frame rates, delayed audio playback, valid WebM dataset inputs, multi-budget output, corrupt caches, partial final annotation bins, and invalid configurations. The benchmark scores come from the real video and annotation archives.
+
+\subsection{Limitations}
+The method responds to observable structure and change rather than meaning. A quiet but important statement may score low; an exposure shift, camera shake, foreground-dominated homography, title card, or textured background may score high. Small analysis frames reduce computation but lose small-object detail. Single-homography alignment leaves parallax and cannot guarantee separation of camera and object motion. Candidate windows and context padding may split a continuous event, and greedy ranking is not a globally optimal duration-constrained selection.
+
+The datasets contain only 25 and 50 videos and do not establish performance on arbitrary genres. Historical design choices used the development data, and the earlier TVSum exposure limits confirmatory claims. No user study of comprehension or usefulness is available. The literature comparison has protocol differences and the historical aggregate scores lack their original per-video artifacts. These limits should accompany the numeric table wherever it is reused.
+
 \section{Conclusion}
-The initial contribution is a testable, category-independent evaluation design. Claims about improvements will only be made after measurement.
+SIFT matching and RANSAC estimate frame alignment. Warping, subtraction, smoothing and thresholding measure scene change and moving area. Transformed corners measure camera displacement, while Canny and HSV descriptors capture structure and appearance. Equal-weight scoring turns these cues into a reel without training a model. Full runs on SumMe and TVSum show weak positive agreement with human importance ratings under the stated protocol. An independently selected holdout and a study of whether the chosen clips preserve useful context would test how well this transfers to new videos.
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 \end{document}

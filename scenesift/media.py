@@ -1,48 +1,93 @@
-"""Safe, read-only media metadata inspection using ffprobe."""
+"""Validated video metadata with a bundled-FFmpeg fallback when ffprobe is absent."""
 from __future__ import annotations
 import json
 import math
 import os
+import re
 import subprocess
 from fractions import Fraction
 
+
 def format_duration(seconds: float | int) -> str:
+    if not math.isfinite(float(seconds)):
+        raise ValueError("Duration must be finite.")
     total = max(0, int(round(float(seconds))))
     hours, rem = divmod(total, 3600)
     minutes, secs = divmod(rem, 60)
     return f"{hours:d}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:d}:{secs:02d}"
 
+
+def _number(*values, positive=False):
+    for value in values:
+        try:
+            number = float(Fraction(str(value)))
+        except (ValueError, TypeError, ZeroDivisionError, OverflowError):
+            continue
+        if math.isfinite(number) and (not positive or number > 0):
+            return number
+    return None
+
+
 def inspect_video(path: str) -> dict:
     if not path or not os.path.isfile(path):
         raise FileNotFoundError("The uploaded file is no longer available.")
     try:
-        completed = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path],
-            capture_output=True, text=True, timeout=30, check=False
-        )
-    except FileNotFoundError as exc:
-        raise RuntimeError("ffprobe was not found. Install FFmpeg and restart the app.") from exc
+        completed = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)],
+                                   capture_output=True, text=True, timeout=30, check=False)
+    except FileNotFoundError:
+        return _inspect_without_ffprobe(path)
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("Video metadata inspection timed out.") from exc
-    if completed.returncode != 0:
-        raise ValueError("FFmpeg could not read the video. Try a supported media file.")
+    if completed.returncode:
+        raise ValueError("FFmpeg could not read the video.")
     try:
         payload = json.loads(completed.stdout)
         streams = payload.get("streams", [])
-        visual = next((s for s in streams if s.get("codec_type") == "video"), None)
-        if visual is None:
+        if not isinstance(streams, list) or not all(isinstance(s, dict) for s in streams):
+            raise ValueError("Malformed video metadata.")
+        videos = [s for s in streams if s.get("codec_type") == "video" and not s.get("disposition", {}).get("attached_pic", 0)]
+        if not videos:
             raise ValueError("No video stream was found.")
-        seconds = float(payload.get("format", {}).get("duration") or visual.get("duration") or 0)
-        if not math.isfinite(seconds) or seconds <= 0:
-            raise ValueError("The source video has no readable duration.")
-        fps_str = visual.get("avg_frame_rate") or visual.get("r_frame_rate") or "0/1"
-        fps = float(Fraction(fps_str))
-        return {
-            "duration_seconds": seconds,
-            "width": int(visual.get("width") or 0),
-            "height": int(visual.get("height") or 0),
-            "fps": fps if math.isfinite(fps) else 0.0,
-            "has_audio": any(s.get("codec_type") == "audio" for s in streams),
-        }
-    except (KeyError, TypeError, ZeroDivisionError, OverflowError, json.JSONDecodeError) as exc:
+        visual = max(videos, key=lambda s: s.get("disposition", {}).get("default", 0))
+        fmt = payload.get("format") or {}
+        # Prefer the actual video stream; container duration can include a longer audio tail.
+        seconds = _number(visual.get("duration"), fmt.get("duration"), positive=True)
+        width, height = int(visual.get("width") or 0), int(visual.get("height") or 0)
+        if seconds is None or width <= 0 or height <= 0:
+            raise ValueError("The video has no readable duration or dimensions.")
+        fps = _number(visual.get("avg_frame_rate"), visual.get("r_frame_rate"), positive=True) or 0.0
+        return {"duration_seconds": seconds, "width": width, "height": height, "fps": fps,
+                "has_audio": any(s.get("codec_type") == "audio" for s in streams),
+                "video_start_seconds": _number(visual.get("start_time"), fmt.get("start_time")) or 0.0}
+    except (AttributeError, TypeError, KeyError, ZeroDivisionError, OverflowError, json.JSONDecodeError) as exc:
         raise ValueError("Malformed video metadata.") from exc
+
+
+def _inspect_without_ffprobe(path: str) -> dict:
+    import cv2
+    from .ffmpeg import ffmpeg_exe
+    capture = cv2.VideoCapture(path)
+    try:
+        if not capture.isOpened():
+            raise ValueError("The video could not be opened.")
+        width, height = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        fps = _number(capture.get(cv2.CAP_PROP_FPS), positive=True) or 0.0
+    finally:
+        capture.release()
+    # Read stream metadata from FFmpeg's input banner; do not estimate VFR duration as count/FPS.
+    try:
+        banner = subprocess.run([ffmpeg_exe(), "-hide_banner", "-i", str(path)],
+                                capture_output=True, text=True, timeout=30, check=False).stderr
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("Video metadata inspection timed out.") from exc
+    duration = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", banner)
+    start = re.search(r"start: ([-\d.]+)", banner)
+    if not duration or width <= 0 or height <= 0:
+        raise ValueError("The source video has no readable duration or dimensions.")
+    h,m,s = map(float, duration.groups())
+    seconds = h*3600+m*60+s
+    if seconds <= 0:
+        raise ValueError("The source video has no readable duration.")
+    return {"duration_seconds": seconds, "width": width, "height": height, "fps": fps,
+            "has_audio": any("Stream #" in line and "Audio:" in line for line in banner.splitlines()),
+            "video_start_seconds": float(start.group(1)) if start else 0.0}

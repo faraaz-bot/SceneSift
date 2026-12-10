@@ -1,0 +1,2 @@
+source_id,category,path,annotation,split,license
+parkour_01,parkour,videos/parkour_01.mp4,annotations/example.json,test,

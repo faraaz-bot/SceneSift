@@ -1,0 +1,3 @@
+dataset,videos,f1,kendall_tau,spearman_rho,origin_commit,run_date,status
+SumMe,25,0.189,0.078,0.097,dfaa767fd1098334c3d0a9038a282f67b29b6626,2026-11-23,archived aggregate from before corrections
+TVSum,50,0.185,0.084,0.109,dfaa767fd1098334c3d0a9038a282f67b29b6626,2026-11-23,archived aggregate from before corrections

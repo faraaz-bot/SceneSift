@@ -1,0 +1,21 @@
+# Fixed classical CV settings; no models or fitted weights.
+motion_fps: 4.0
+visual_fps: 1.0
+analysis_width: 160
+window_seconds:
+- 4.0
+- 8.0
+window_overlap: 0.5
+min_segment_seconds: 2.0
+max_segment_seconds: 12.0
+snap_seconds: 0.75
+blank_frame_std: 6.0
+max_blank_fraction: 0.5
+context_window_seconds: 60.0
+max_overlap: 0.25
+context_before: 1.0
+context_after: 1.0
+crf: 20
+preset: veryfast
+cache_dir: ~/.cache/scenesift
+use_cache: true
