@@ -8,6 +8,7 @@
     BoldItalicFont=texgyretermes-bolditalic.otf]
   \setmonofont{texgyrecursor-regular.otf}
 \fi
+\usepackage[hidelinks]{hyperref}
 \usetikzlibrary{arrows.meta,positioning}
 \title{SceneSift: An Empirical Study of Classical Vision for Video Highlight Extraction}
 \author{\IEEEauthorblockN{Mohammed Faraaz Mustafa, Nadif Rahman, and Iliyan Ali}
@@ -15,7 +16,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-SceneSift extracts video highlights using five classical computer-vision cues: scene motion after image alignment, moving area, camera motion, edge density, and colour distinctiveness. SIFT matching and RANSAC estimate a homography, and image warping and subtraction measure changes after alignment. Gaussian smoothing, thresholding, Canny edges, and HSV histograms supply the remaining measurements. The scoring rule uses fixed equal weights. We evaluated all 25 SumMe and 50 TVSum videos at a 15\% summary budget. Mean temporal F1 was 0.185 on both datasets. Mean Kendall correlation was 0.076 on SumMe and 0.093 on TVSum. The TVSum correlations are placed alongside published results with different evaluation protocols. The repository includes per-video results and run provenance. Source code: \url{https://drive.google.com/drive/folders/1RLhi8BqYdkK3PfQytZ_zz_1aZZ_v40kT?usp=sharing}.
+SceneSift extracts video highlights using five classical computer-vision cues: scene motion after image alignment, moving area, camera motion, edge density, and colour distinctiveness. SIFT matching and RANSAC estimate a homography, and image warping and subtraction measure changes after alignment. Gaussian smoothing, thresholding, Canny edges, and HSV histograms supply the remaining measurements. The scoring rule uses fixed equal weights. We evaluated all 25 SumMe and 50 TVSum videos at a 15\% summary budget. Mean temporal F1 was 0.185 on both datasets. Mean Kendall correlation was 0.076 on SumMe and 0.093 on TVSum. The TVSum correlations are placed alongside published results with different evaluation protocols. The repository includes per-video results and run provenance. Source code: \href{https://drive.google.com/drive/folders/1RLhi8BqYdkK3PfQytZ_zz_1aZZ_v40kT?usp=sharing}{Google Drive folder}.
 \end{abstract}
 \begin{IEEEkeywords}
 video summarization, classical computer vision, SIFT, RANSAC, homography, image subtraction, Canny, colour histograms
