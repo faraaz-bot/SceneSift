@@ -197,6 +197,8 @@ The datasets contain only 25 and 50 videos and do not establish performance on a
 \section{Conclusion}
 SIFT matching and RANSAC estimate frame alignment. Warping, subtraction, smoothing and thresholding measure scene change and moving area. Transformed corners measure camera displacement, while Canny and HSV descriptors capture structure and appearance. Equal-weight scoring turns these cues into a reel without training a model. Full runs on SumMe and TVSum show weak positive agreement with human importance ratings under the stated protocol. An independently selected holdout and a study of whether the chosen clips preserve useful context would test how well this transfers to new videos.
 
+\paragraph{Author contributions} Mohammed Faraaz Mustafa led the research component, including framing the problem, reviewing prior methods, and shaping the evaluation and interpretation. Nadif Rahman led implementation of the research code, translating the method into an executable, reproducible benchmark pipeline. Iliyan Ali led creation of the Gradio web app, connecting the analysis to an accessible video upload, summary, and results workflow. These were primary areas rather than isolated tasks: responsibilities overlapped substantially, and all three authors collaborated across research decisions, implementation review, result interpretation, and report development.
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 \end{document}
