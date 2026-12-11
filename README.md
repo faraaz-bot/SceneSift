@@ -6,6 +6,8 @@ Video highlight extraction using classical computer vision: SIFT feature matchin
 
 Requires Python 3.10 or newer. FFmpeg can be installed on your system and added to `PATH`; otherwise the app can use the binary bundled by `imageio-ffmpeg`.
 
+Check `python3 --version` before creating the virtual environment. On macOS, the system `python3` may still be Python 3.9. If it is older than 3.10, install a supported Python release and use its versioned command (for example, `python3.12`) instead of `python3` below. If `.venv` already exists, check `.venv/bin/python --version` too; an environment created with an older Python must be recreated with the supported interpreter.
+
 From the repository root, create and activate a virtual environment, then install the requirements:
 
 ```bash
