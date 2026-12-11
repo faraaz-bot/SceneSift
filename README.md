@@ -2,20 +2,41 @@
 
 Video highlight extraction using classical computer vision: SIFT feature matching, RANSAC homographies, image warping/subtraction, Gaussian smoothing and thresholding, camera displacement, Canny edges, and HSV colour/layout descriptors. There is one fixed-weight method, with no neural models, model downloads, supervised fitting, speech analysis, or text requests. Audio is preserved only for playback.
 
-## Run
+## Run the Gradio app
 
-Requires Python 3.10 or newer. FFmpeg comes from PATH or the binary bundled by imageio-ffmpeg.
+Requires Python 3.10 or newer. FFmpeg can be installed on your system and added to `PATH`; otherwise the app can use the binary bundled by `imageio-ffmpeg`.
+
+From the repository root, create and activate a virtual environment, then install the requirements:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
-python -m scenesift summarize video.mp4 --duration 60 --out output
-python -m unittest discover -s tests -v
+python3 -m venv .venv
+source .venv/bin/activate       # macOS/Linux
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-The app defaults to localhost. `--host 0.0.0.0` enables network access and `--share` creates a public Gradio link; choose these explicitly when appropriate.
+Start the web app:
+
+```bash
+python app.py
+```
+
+Open <http://127.0.0.1:7860> in your browser. Upload a video, set the desired summary duration, and select **Create highlights**. The page shows the rendered reel, selected clip timestamps and cue evidence, and a downloadable JSON report. **Clear** removes the current generated session files. The research PDF and benchmark results are also shown in the app.
+
+To choose a different local port, use `python app.py --port 7861`. By default, the app listens on this computer only. `python app.py --host 0.0.0.0` exposes it on the local network, and `python app.py --share` creates a public Gradio link; use those options only when you intend to make the app reachable by others.
+
+The web interface is optional. To process a video from the command line instead, run:
+
+```bash
+python -m scenesift summarize video.mp4 --duration 60 --out output
+```
+
+To run the repository's test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## Report and results
 
