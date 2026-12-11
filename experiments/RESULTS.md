@@ -40,3 +40,16 @@ Otani et al. score TVSum at every annotated frame. CSTA samples every 15th frame
 The classical cues capture some of what people find interesting. The tables describe numerical gaps. Identifying which design choices explain CSTA's lead would require a controlled experiment, and testing the gaps for statistical significance would require the other systems' matched per-video scores.
 
 See [protocol details and per-video results](published/protocol-comparison/README.md), and the [report](../research/SceneSift_report.pdf) for the methods behind each system.
+
+## Controls and sampling limits
+
+Diagnostic controls matched each reel's total duration. Evenly spaced clips also matched its clip count. A second control circularly shifted the same intervals 64 times using random seed 843.
+
+| Dataset | SceneSift F1 | Evenly spaced | Mean circular shift |
+| --- | ---: | ---: | ---: |
+| SumMe | 0.185 | 0.140 | 0.141 |
+| TVSum | 0.185 | 0.154 | 0.147 |
+
+Paired bootstrap intervals for the gain over evenly spaced clips were [-0.004, 0.093] on SumMe and [0.008, 0.056] on TVSum, using 20,000 resamples and seed 843. These controls were chosen after the main analysis. The SumMe result remains uncertain. Per-video measurements are in [SumMe controls](published/controls/summe.csv) and [TVSum controls](published/controls/tvsum.csv). Reproduce with `python -m experiments.control_baselines summe` or `tvsum` after preparing the dataset manifests.
+
+Residual motion and moving area had median within-video Spearman correlation 0.967 across eight systematically spaced TVSum videos (range 0.888–0.988). The cues are related, so equal weighting can emphasize the same motion evidence. An ablation is needed to measure each cue's incremental value. Four-frame-per-second sampling also missed a synthetic 125 ms event entirely between sample times. These are limitations of the evaluated fixed design.

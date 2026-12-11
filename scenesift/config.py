@@ -52,6 +52,8 @@ class Config:
                 raise ValueError("Candidate windows must lie between the segment length limits.")
         for name in ("window_overlap", "max_overlap", "max_blank_fraction"):
             value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{name} must be a numeric fraction.")
             upper_ok = value < 1 if name == "window_overlap" else value <= 1
             if not math.isfinite(value) or value < 0 or not upper_ok:
                 raise ValueError(f"Invalid {name} fraction.")

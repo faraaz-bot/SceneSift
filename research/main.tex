@@ -174,6 +174,13 @@ On SumMe, the evaluator scores the finished reel. A frame kept by SceneSift shou
 
 The results show that classical motion and appearance cues capture some of what human raters consider important. Attributing CSTA's lead to a particular design choice would require a controlled experiment. A paired significance test would require the other methods' per-video scores under the corresponding evaluation rule.
 
+\subsection{Controls and sensitivity}
+We also evaluated evenly spaced clips matched to each reel's total duration and clip count, and 64 uniformly sampled circular shifts of that reel (random seed 843). Mean F1 for SceneSift, evenly spaced clips, and shifted reels was respectively 0.185, 0.140, and 0.141 on SumMe, and 0.185, 0.154, and 0.147 on TVSum. These controls were added after the main analysis. Paired bootstrap resampling over videos gave a 95\% interval of [-0.004, 0.093] for the SumMe advantage over evenly spaced clips and [0.008, 0.056] for TVSum. The SumMe comparison remains uncertain under this diagnostic.
+
+Residual motion and moving area share the same aligned image difference. Across eight systematically spaced TVSum videos their within-video Spearman correlation had median 0.967 and ranged from 0.888 to 0.988. Equal weighting therefore allocates substantial weight to related measurements. An ablation that drops one cue is needed to establish its incremental contribution. Sampling at four frames per second can miss brief events entirely. A synthetic 125 ms event between sample times left every cue unchanged. A higher sampling rate would increase temporal coverage and computation. These measurements document the fixed design's limits and motivate further sensitivity experiments.
+
+Video validation now decodes the complete source before selection, measures its actual video duration, and rejects decoding failures. Rendering uses 30 frames per second and verifies the resulting video duration within one output frame. Default audio tracks are preferred. These changes affect media validation and export rather than the classical cue definitions. Benchmark tables above retain their original recorded runs and provenance.
+
 \subsection{Reproducibility}
 The evaluator writes one row per video and duration budget. The published run records include the configuration, Python and dependency versions, source revision and working-tree status, and hashes of the input videos, annotations, and manifest. We also recorded each archive's checksum and hashes of the source files because the runs used the working tree. Evaluation uses fresh analysis with caching disabled. Wall times in the raw output reflect concurrent benchmark processes and are excluded from the paper's comparison.
 

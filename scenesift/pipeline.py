@@ -17,13 +17,13 @@ from .datatypes import Clip, Segment
 from .features.classical import (FrameAligner, HistogramEncoder, edge_density, histogram_difference,
                                  mask_cuts, to_analysis_gray)
 from .frames import iter_frames
-from .media import format_duration, inspect_video
+from .media import decoded_video_duration, format_duration, inspect_video
 from .scoring import combine, fuse, robust_unit
 from .segmentation import build_candidates, cuts_from_differences, drop_blank
 from .selection import select
 from .export import render as render_video
 
-CACHE_VERSION = 6
+CACHE_VERSION = 7
 EVIDENCE_LABELS = {"residual": "scene motion", "moving": "moving area", "camera": "camera motion",
                    "edges": "edge detail", "colour": "colour distinctiveness"}
 
@@ -74,6 +74,8 @@ class Summary:
         return [(c["start"], c["end"]) for c in self.clips]
 
     def describe(self):
+        if self.target_seconds >= self.source_seconds:
+            return f"Returned the full video ({format_duration(self.source_seconds)}). The requested duration covers the source."
         return (f"Selected {len(self.clips)} clip(s), {format_duration(self.total_seconds)} "
                 f"from {format_duration(self.source_seconds)}, using classical CV cues.")
 
@@ -123,6 +125,7 @@ def analyze(video_path, cfg=None, progress=None):
         except (ValueError, KeyError, OSError, EOFError, zipfile.BadZipFile):
             pass  # Recompute a corrupt or obsolete cache rather than failing the request.
     info = inspect_video(video_path)
+    info["duration_seconds"] = decoded_video_duration(video_path)
     times, differences, detail, colour_times, colours = [], [], [], [], []
     cues = {k: [] for k in ("residual", "moving", "camera", "edges")}
     aligner, descriptor = FrameAligner(), HistogramEncoder()
@@ -228,9 +231,12 @@ def summarize(video_path, *, target_seconds=60.0, cfg=None, out_dir=None, render
         lead = max(clip.members, key=lambda i: scored.score[i])
         evidence = {k: round(float(v[lead]), 4) for k,v in scored.contributions.items()}
         strong = [EVIDENCE_LABELS[k] for k in evidence if np.nan_to_num(scored.features[k][lead], nan=.5) >= .6]
+        if target_seconds >= analysis.duration:
+            evidence, strong = {}, []
         records.append({"start": clip.start, "end": clip.end, "score": round(clip.score,4),
                         "evidence": evidence,
-                        "rationale": "Above this video's norm for "+", ".join(strong) if strong else "Highest combined classical score available"})
+                        "rationale": ("Full source video; requested duration covers the source" if target_seconds >= analysis.duration else
+                                      "Above this video's norm for "+", ".join(strong) if strong else "Highest combined classical score available")})
     summary = Summary(str(video_path), float(target_seconds), records,
                       sum(c.length for c in clips), analysis.duration,
                       {k: round(v,4) for k,v in scored.weights.items()},

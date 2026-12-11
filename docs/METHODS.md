@@ -14,3 +14,5 @@ SceneSift implements one method. The full explanation and equations are in [the 
 Feature values are relative visual measurements, not probabilities of meaningful events. Temporal F1 measures agreement rather than classification accuracy. No category routing, semantic analysis, alternate summarizer, or learned diversity constraint exists.
 
 Code: `features/classical.py`, `frames.py`, `media.py`, `segmentation.py`, `scoring.py`, `selection.py`, `pipeline.py`, `export.py`; evaluation: `evaluation.py`.
+
+Source validation decodes the complete video stream and rejects broken files. Export selects the default audio track, renders at 30 frames per second, and verifies decoded output duration within one output frame. Whole-source returns are labeled explicitly. The UI deletes its original generated files on replacement, Clear, and session expiry. Gradio's delivery cache expires separately after 24 hours.

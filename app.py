@@ -4,6 +4,7 @@ import argparse
 import csv
 import inspect
 import tempfile
+import shutil
 from pathlib import Path
 import gradio as gr
 from scenesift.pipeline import summarize
@@ -15,11 +16,11 @@ STYLE_ON_BLOCKS = "css" in inspect.signature(gr.Blocks.__init__).parameters
 IDLE = "Upload a video to inspect the classical cues and render a highlight reel."
 
 
-def analyse(path, seconds, progress=gr.Progress()):
+def analyse(path, seconds, progress=gr.Progress(), out=None):
     if not path:
         return "Upload a video first.", None, [], None
     try:
-        out = Path(tempfile.mkdtemp(prefix="scenesift-classical-"))
+        out = Path(out) if out else Path(tempfile.mkdtemp(prefix="scenesift-classical-"))
         summary = summarize(path, target_seconds=float(seconds), out_dir=out,
                             progress=lambda f,m: progress(f,desc=m))
         rows = [[i+1, f'{c["start"]:.2f}', f'{c["end"]:.2f}', f'{c["score"]:.3f}',
@@ -30,6 +31,28 @@ def analyse(path, seconds, progress=gr.Progress()):
         return summary.describe()+note, summary.output_path, rows, summary.json_path
     except (ValueError, OSError, RuntimeError) as exc:
         return f"Could not process the video: {exc}", None, [], None
+
+
+def cleanup_output(directory):
+    if directory:
+        path = Path(directory)
+        if path.name.startswith("scenesift-classical-"):
+            shutil.rmtree(path, ignore_errors=True)
+
+
+def analyse_session(path, seconds, directory, progress=gr.Progress()):
+    cleanup_output(directory)
+    directory = tempfile.mkdtemp(prefix="scenesift-classical-")
+    result = analyse(path, seconds, progress, directory)
+    if result[1] is None:
+        cleanup_output(directory)
+        directory = None
+    return (*result, directory)
+
+
+def clear_session(directory):
+    cleanup_output(directory)
+    return None, 60, IDLE, None, [], None, None
 
 
 def benchmark_results():
@@ -58,8 +81,11 @@ with gr.Blocks(title="SceneSift | Classical computer vision", delete_cache=(3600
     reel = gr.Video(label="Classical CV highlight reel", interactive=False)
     clips = gr.Dataframe(headers=["Clip", "Start", "End", "Score", "Evidence", "Weighted contributions"], interactive=False)
     report = gr.File(label="Timestamps, cues, settings and measured times (JSON)", interactive=False)
-    button.click(analyse, inputs=[video, seconds], outputs=[status, reel, clips, report])
-    clear.click(lambda: (None, 60, IDLE, None, [], None), outputs=[video, seconds, status, reel, clips, report])
+    directory = gr.State(None, time_to_live=86400, delete_callback=cleanup_output)
+    button.click(analyse_session, inputs=[video, seconds, directory],
+                 outputs=[status, reel, clips, report, directory])
+    clear.click(clear_session, inputs=[directory],
+                outputs=[video, seconds, status, reel, clips, report, directory])
     gr.Markdown("### Benchmark results\n"
                 "Average agreement with human annotations on the full SumMe and TVSum datasets, "
                 "using a summary budget of 15% of each video.")

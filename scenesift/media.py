@@ -81,13 +81,46 @@ def _inspect_without_ffprobe(path: str) -> dict:
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("Video metadata inspection timed out.") from exc
     duration = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", banner)
-    start = re.search(r"start: ([-\d.]+)", banner)
+    timing = subprocess.run(
+        [ffmpeg_exe(), "-hide_banner", "-copyts", "-i", str(path), "-map", "0:V:0",
+         "-an", "-vf", "showinfo", "-frames:v", "1", "-f", "null", "-"],
+        capture_output=True, text=True, timeout=30, check=False)
+    start = re.search(r"pts_time:([-\d.]+)", timing.stderr)
     if not duration or width <= 0 or height <= 0:
         raise ValueError("The source video has no readable duration or dimensions.")
     h,m,s = map(float, duration.groups())
-    seconds = h*3600+m*60+s
+    seconds = decoded_video_duration(path)
     if seconds <= 0:
         raise ValueError("The source video has no readable duration.")
     return {"duration_seconds": seconds, "width": width, "height": height, "fps": fps,
             "has_audio": any("Stream #" in line and "Audio:" in line for line in banner.splitlines()),
             "video_start_seconds": float(start.group(1)) if start else 0.0}
+
+
+def decoded_video_duration(path: str) -> float:
+    """Validate the complete video stream and measure its source-relative decoded duration."""
+    from .ffmpeg import ffmpeg_exe
+    try:
+        result = subprocess.run(
+            [ffmpeg_exe(), '-v', 'error', '-xerror', '-i', str(path), '-map', '0:V:0',
+             '-an', '-vf', 'setpts=PTS-STARTPTS', '-progress', 'pipe:1', '-f', 'null', '-'],
+            capture_output=True, text=True, timeout=600, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError('Video validation timed out.') from exc
+    values = re.findall(r'^out_time_us=(\d+)$', result.stdout, re.MULTILINE)
+    if result.returncode or not values or int(values[-1]) <= 0:
+        raise ValueError('The video is incomplete or cannot be decoded. Provide an intact source file.')
+    return int(values[-1]) / 1_000_000
+
+
+def preferred_audio_stream(path: str) -> int:
+    """Choose the default audio stream, falling back to the first audio stream."""
+    from .ffmpeg import ffmpeg_exe
+    result = subprocess.run([ffmpeg_exe(), '-hide_banner', '-i', str(path)],
+                            capture_output=True, text=True, timeout=30, check=False)
+    streams = [(int(match.group(1)), '(default)' in line)
+               for line in result.stderr.splitlines()
+               if (match := re.search(r'Stream #0:(\d+).*Audio:', line))]
+    if not streams:
+        raise ValueError('No readable audio stream was found.')
+    return next((index for index, default in streams if default), streams[0][0])
