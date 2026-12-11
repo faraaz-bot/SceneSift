@@ -1,4 +1,4 @@
-# Interpretable Video Highlight Extraction: Evaluating Classical Motion and Appearance Cues Against Human Judgments
+# SceneSift: An Empirical Study of Classical Vision for Video Highlight Extraction
 
 Mohammed Faraaz Mustafa, Nadif Rahman, and Iliyan Ali. [Read the report PDF](SceneSift_report.pdf).
 
