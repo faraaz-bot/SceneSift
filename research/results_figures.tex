@@ -1,0 +1,70 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,x=1cm,y=1cm]
+\tikzset{tau/.style={fill=blue!70},rho/.style={fill=orange!80}}
+\node[font=\footnotesize\bfseries] at (3.4,2.1) {TVSum: full-frame protocol};
+\node[font=\footnotesize\bfseries] at (9.7,2.1) {TVSum: every 15th frame};
+\node[font=\footnotesize\bfseries] at (16.0,2.1) {SumMe: binary-reel protocol};
+% Scale is 0.2 units per correlation point; the displayed axis is 0--0.30.
+\foreach \x in {0,1,2,3} {
+ \draw[gray!50] (1.7+\x, -.2)--(1.7+\x,1.45);
+ \draw[gray!50] (8.0+\x, -.2)--(8.0+\x,1.45);
+ \draw[gray!50] (14.3+\x, -.2)--(14.3+\x,1.45);
+ \node[below] at (1.7+\x,-.2) {\pgfmathparse{\x/10}\pgfmathprintnumber[fixed,precision=1]{\pgfmathresult}};
+ \node[below] at (8.0+\x,-.2) {\pgfmathparse{\x/10}\pgfmathprintnumber[fixed,precision=1]{\pgfmathresult}};
+ \node[below] at (14.3+\x,-.2) {\pgfmathparse{\x/10}\pgfmathprintnumber[fixed,precision=1]{\pgfmathresult}};
+}
+% First panel: SceneSift, dppLSTM, DR-DSN. Bar length is correlation * 10.
+\node[left] at (1.65,1.35) {SceneSift};
+\node[left] at (1.65,.82) {dppLSTM};
+\node[left] at (1.65,.29) {DR-DSN};
+\draw[tau] (1.7,1.22) rectangle (2.62,1.40); \draw[rho] (1.7,1.00) rectangle (2.90,1.18);
+\draw[tau] (1.7,.69) rectangle (2.12,.87); \draw[rho] (1.7,.47) rectangle (2.25,.65);
+\draw[tau] (1.7,.16) rectangle (1.90,.34); \draw[rho] (1.7,-.06) rectangle (1.96,.12);
+% Second panel: SceneSift and published CSTA.
+\node[left] at (7.95,1.15) {SceneSift};
+\node[left] at (7.95,.55) {CSTA};
+\draw[tau] (8.0,1.02) rectangle (8.93,1.20); \draw[rho] (8.0,.80) rectangle (9.20,.98);
+\draw[tau] (8.0,.42) rectangle (9.94,.60); \draw[rho] (8.0,.20) rectangle (10.55,.38);
+% Third panel: SceneSift and published CSTA.
+\node[left] at (14.25,1.15) {SceneSift};
+\node[left] at (14.25,.55) {CSTA};
+\draw[tau] (14.3,1.02) rectangle (15.04,1.20); \draw[rho] (14.3,.80) rectangle (15.13,.98);
+\draw[tau] (14.3,.42) rectangle (16.76,.60); \draw[rho] (14.3,.20) rectangle (17.04,.38);
+\draw[tau] (1.8,-.85) rectangle (2.05,-.68) node[right=1mm,black] {Kendall $\tau_b$};
+\draw[rho] (4.2,-.85) rectangle (4.45,-.68) node[right=1mm,black] {Spearman $\rho$};
+\node[below,font=\scriptsize] at (9.7,-1.12) {Rank correlation (bar length proportional to value)};
+\end{tikzpicture}
+\caption{Rank-correlation results under the matched evaluation rules. Bar endpoints encode the values printed in Table~\ref{tab:literature}; colors distinguish the two metrics. Published model values are reference results, not reruns.}
+\label{fig:published}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,x=1cm,y=1cm]
+\tikzset{ours/.style={fill=blue!70},uniform/.style={fill=gray!60},shiftbar/.style={fill=orange!80}}
+\draw[->] (0,0)--(4.7,0) node[right] {Mean temporal F1};
+\foreach \x/\lab in {0/0,.8/.04,1.6/.08,2.4/.12,3.2/.16,4.0/.20} {
+ \draw[gray!45] (\x,0)--(\x,3.05);
+ \node[below] at (\x,-.04) {\lab};
+}
+\node[font=\footnotesize\bfseries] at (2.2,3.42) {15\% summary-budget controls};
+\node[left] at (0,2.65) {SumMe};
+\node[left] at (0,1.25) {TVSum};
+% Scale 20 units per F1 point; baseline and control results from 25 and 50 videos.
+\draw[ours] (0,2.46) rectangle (3.70,2.70);
+\draw[uniform] (0,2.16) rectangle (2.81,2.40);
+\draw[shiftbar] (0,1.86) rectangle (2.82,2.10);
+\node[right] at (3.73,2.58) {SceneSift .185};
+\node[right] at (2.84,2.28) {Even spacing .140};
+\node[right] at (2.85,1.98) {Shifted reels .141};
+\draw[ours] (0,.96) rectangle (3.70,1.20);
+\draw[uniform] (0,.66) rectangle (3.08,.90);
+\draw[shiftbar] (0,.36) rectangle (2.94,.60);
+\node[right] at (3.73,1.08) {SceneSift .185};
+\node[right] at (3.11,.78) {Even spacing .154};
+\node[right] at (2.97,.48) {Shifted reels .147};
+\end{tikzpicture}
+\caption{SceneSift and duration-matched controls. Even spacing also matches clip count; shifted reels average 64 circular shifts. The SumMe bootstrap interval for the gain over even spacing includes zero, while the TVSum interval does not; see the text for uncertainty details.}
+\label{fig:controls}
+\end{figure}

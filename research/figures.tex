@@ -13,3 +13,37 @@
 \caption{The single classical-CV pipeline. Colour and edge cues are measured directly from the sampled frames; geometric alignment supplies the motion cues. Audio is retained only for output playback.}
 \label{fig:pipeline}
 \end{figure*}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,>=Latex,scale=.95,transform shape]
+\tikzset{frame/.style={draw,rounded corners=1pt,minimum width=43mm,minimum height=26mm,fill=blue!3},
+ landmark/.style={circle,fill=blue!65,inner sep=1.4pt},
+ actor/.style={circle,draw=orange!80!black,fill=orange!45,minimum size=5mm},
+ residual/.style={circle,fill=red!75,inner sep=2pt}}
+\node[frame] (a) at (0,0) {};
+\node[frame] (b) at (5.3,0) {};
+\node[frame] (c) at (10.6,0) {};
+\node[above=2mm of a] {Earlier frame};
+\node[above=2mm of b] {Current frame};
+\node[above=2mm of c] {After alignment};
+% Background landmarks move together with the camera between the first two frames.
+\foreach \x/\y in {-1.35/.55,-.55/.65,.65/.6,1.4/.45,-1.25/-.55,-.45/-.6,.75/-.55,1.35/-.65} {
+  \node[landmark] at (\x,\y) {};
+  \node[landmark] at (5.3+\x+.28,\y+.12) {};
+  \node[landmark] at (10.6+\x,\y) {};
+}
+\node[actor] at (-.15,0) {};
+\node[actor] at (5.3+.28,0) {};
+\node[actor] at (10.6+.75,0) {};
+\draw[->,thick,blue!70] (2.0,.9) -- (2.6,.9) node[midway,above] {camera shift};
+\node[residual] at (9.95,.05) {};
+\node[residual] at (11.25,.05) {};
+\draw[<->,red!75!black,thick] (10.05,.05)--(11.15,.05);
+\node[below=4mm of a,text width=40mm,align=center] {Camera and moving object both shift.};
+\node[below=4mm of b,text width=40mm,align=center] {SIFT matches and RANSAC fit the background transform.};
+\node[below=4mm of c,text width=40mm,align=center] {Warping aligns the background; residual change remains around the moving object.};
+\end{tikzpicture}
+\caption{Illustration of camera compensation. Blue landmarks depict the static background and the orange marker a moving object. The drawn frames are schematic, not frames from SumMe or TVSum. Residual pixels feed the scene-motion and moving-area cues.}
+\label{fig:alignment}
+\end{figure*}

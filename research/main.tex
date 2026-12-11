@@ -11,11 +11,11 @@
 \usetikzlibrary{arrows.meta,positioning}
 \title{Interpretable Video Highlight Extraction: Evaluating Classical Motion and Appearance Cues Against Human Judgments}
 \author{\IEEEauthorblockN{Mohammed Faraaz Mustafa, Nadif Rahman, and Iliyan Ali}
-\IEEEauthorblockA{CPS 843 / CP 8307: Computer Vision\\Department of Computer Science}}
+\IEEEauthorblockA{CPS 843: Computer Vision\\Department of Computer Science}}
 \begin{document}
 \maketitle
 \begin{abstract}
-SceneSift extracts video highlights using five classical computer-vision cues: scene motion after image alignment, moving area, camera motion, edge density, and colour distinctiveness. SIFT matching and RANSAC estimate a homography, and image warping and subtraction measure changes after alignment. Gaussian smoothing, thresholding, Canny edges, and HSV histograms supply the remaining measurements. The scoring rule uses fixed equal weights. We evaluated all 25 SumMe and 50 TVSum videos at a 15\% summary budget. Mean temporal F1 was 0.185 on both datasets. Mean Kendall correlation was 0.076 on SumMe and 0.093 on TVSum. The TVSum correlations are placed alongside published results with different evaluation protocols. The repository includes per-video results and run provenance.
+SceneSift extracts video highlights using five classical computer-vision cues: scene motion after image alignment, moving area, camera motion, edge density, and colour distinctiveness. SIFT matching and RANSAC estimate a homography, and image warping and subtraction measure changes after alignment. Gaussian smoothing, thresholding, Canny edges, and HSV histograms supply the remaining measurements. The scoring rule uses fixed equal weights. We evaluated all 25 SumMe and 50 TVSum videos at a 15\% summary budget. Mean temporal F1 was 0.185 on both datasets. Mean Kendall correlation was 0.076 on SumMe and 0.093 on TVSum. The TVSum correlations are placed alongside published results with different evaluation protocols. The repository includes per-video results and run provenance. Source code: \url{https://drive.google.com/drive/folders/1RLhi8BqYdkK3PfQytZ_zz_1aZZ_v40kT?usp=sharing}.
 \end{abstract}
 \begin{IEEEkeywords}
 video summarization, classical computer vision, SIFT, RANSAC, homography, image subtraction, Canny, colour histograms
@@ -35,6 +35,7 @@ The published comparisons cover supervised sequence prediction (dppLSTM), reinfo
 
 \section{Technical Approach}
 \input{figures}
+Figure~\ref{fig:pipeline} summarizes the complete system; Fig.~\ref{fig:alignment} illustrates why aligning the background before subtraction leaves a more useful residual-motion signal.
 \subsection{Decoding and candidate intervals}
 Frames are sampled at approximately four per second, using their decoded presentation timestamps rather than dividing frame indices by average frame rate. This matters for phone recordings and edited videos with variable frame rates. Timestamps are made relative to the first video frame. If a decoder cannot supply increasing timestamps, processing stops with a clear conversion instruction instead of silently using an inaccurate clock. Grayscale analysis frames are resized to 160 pixels in width, preserving aspect ratio; colour descriptors are measured once per second.
 
@@ -114,6 +115,7 @@ FFmpeg renders these source-relative intervals to H.264 video. Audio is retained
 \section{Experiments and Analysis}
 \subsection{Benchmark results and provenance}
 Table~\ref{tab:ours} reports a fresh evaluation using the fixed classical configuration on all 25 SumMe and 50 TVSum videos, with a 15\% summary budget. The input archives supplied 390 SumMe and 1,000 TVSum annotator records. The repository preserves per-video scores, input and source checksums, and software versions for these runs. The earlier 23 November 2026 aggregates are archived separately, since their original per-video scores and manifests are unavailable.
+Figure~\ref{fig:controls} visualizes the measured scores alongside duration-matched controls; Fig.~\ref{fig:published} places the rank correlations side by side under the corresponding published protocols.
 
 \begin{table}[t]
 \centering
@@ -178,6 +180,7 @@ The results show that classical motion and appearance cues capture some of what 
 We also evaluated evenly spaced clips matched to each reel's total duration and clip count, and 64 uniformly sampled circular shifts of that reel (random seed 843). Mean F1 for SceneSift, evenly spaced clips, and shifted reels was respectively 0.185, 0.140, and 0.141 on SumMe, and 0.185, 0.154, and 0.147 on TVSum. These controls were added after the main analysis. Paired bootstrap resampling over videos gave a 95\% interval of [-0.004, 0.093] for the SumMe advantage over evenly spaced clips and [0.008, 0.056] for TVSum. The SumMe comparison remains uncertain under this diagnostic.
 
 Residual motion and moving area share the same aligned image difference. Across eight systematically spaced TVSum videos their within-video Spearman correlation had median 0.967 and ranged from 0.888 to 0.988. Equal weighting therefore allocates substantial weight to related measurements. An ablation that drops one cue is needed to establish its incremental contribution. Sampling at four frames per second can miss brief events entirely. A synthetic 125 ms event between sample times left every cue unchanged. A higher sampling rate would increase temporal coverage and computation. These measurements document the fixed design's limits and motivate further sensitivity experiments.
+\input{results_figures}
 
 Video validation now decodes the complete source before selection, measures its actual video duration, and rejects decoding failures. Rendering uses 30 frames per second and verifies the resulting video duration within one output frame. Default audio tracks are preferred. These changes affect media validation and export rather than the classical cue definitions. Benchmark tables above retain their original recorded runs and provenance.
 
